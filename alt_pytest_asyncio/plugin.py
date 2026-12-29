@@ -164,7 +164,11 @@ class LoadedAsyncTimeout(base.AsyncTimeout):
             if self.error:
                 raise self.error
 
-        if self.error and not isinstance(self.error, StopAsyncIteration):
+        # Only async generator fixtures use StopAsyncIteration to signal completion.
+        if isinstance(self.error, StopAsyncIteration) and inspect.isasyncgenfunction(func):
+            return
+
+        if self.error:
             # Use a separate function so when --tb=short is not set we don't get
             # this entire function in the output
             raise_error()

@@ -110,6 +110,35 @@ async def test_shows_correctly_for_failing_fixtures(name: str, pytester: pytest.
     matcher.fnmatch_lines(expected.strip().split("\n"))
 
 
+def test_unexpected_stop_async_iteration_is_reported(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile(
+        """
+        import pytest
+
+        async def messages():
+            yield "start"
+
+        async def test_stream():
+            stream = messages()
+            assert await anext(stream) == "start"
+            assert await anext(stream) == "end"
+
+        @pytest.fixture
+        async def second_message():
+            stream = messages()
+            await anext(stream)
+            return await anext(stream)
+
+        async def test_fixture(second_message):
+            pass
+        """
+    )
+
+    result = pytester.runpytest_subprocess("-p", "alt_pytest_asyncio.enable")
+    result.assert_outcomes(failed=1, errors=1)
+    result.stdout.fnmatch_lines(["*StopAsyncIteration*", "*StopAsyncIteration*"])
+
+
 @pytest.mark.skipif(os.name == "nt", reason="Can't use async subprocess on windows")
 async def test_cleans_up_tests_properly_on_interrupt(
     async_timeout: AsyncTimeout, pytester: pytest.Pytester
