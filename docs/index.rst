@@ -25,6 +25,11 @@ generator fixtures.
 Changelog
 ---------
 
+.. _release-0.9.7:
+
+0.9.7 - 30 December 2026
+    * Don't hide StopAsyncIteration exceptions from async generators
+
 .. _release-0.9.6:
 
 0.9.6 - 31 August 2026
