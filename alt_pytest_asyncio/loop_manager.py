@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import sys
+import warnings
 from collections.abc import Coroutine
 from types import TracebackType
 from typing import Self
@@ -50,11 +51,18 @@ class Loop(contextlib.AbstractContextManager["Loop"]):
         self._new_loop = new_loop
 
     def __enter__(self) -> Self:
-        try:
-            self._original_loop = asyncio.get_event_loop()
-        except RuntimeError:
-            # Seems there's no other way to know if there is a current loop....
-            pass
+        # get_running_loop() would miss an idle loop registered by the caller.
+        # On Python 3.12 and 3.13, stop get_event_loop() at the warning before
+        # it creates an implicit loop that we would then have to restore.
+        no_loop = "There is no current event loop"
+        with warnings.catch_warnings():
+            warnings.filterwarnings("error", message=f"^{no_loop}$", category=DeprecationWarning)
+            try:
+                self._original_loop = asyncio.get_event_loop()
+            except (RuntimeError, DeprecationWarning) as exc:
+                if isinstance(exc, DeprecationWarning) and str(exc) != no_loop:
+                    raise
+                self._original_loop = None
 
         if self._new_loop:
             self.controlled_loop = asyncio.new_event_loop()
@@ -78,8 +86,7 @@ class Loop(contextlib.AbstractContextManager["Loop"]):
                 self.controlled_loop.run_until_complete(self.shutdown_asyncgens())
                 self.controlled_loop.close()
         finally:
-            if original_loop := getattr(self, "_original_loop", None):
-                asyncio.set_event_loop(original_loop)
+            asyncio.set_event_loop(self._original_loop)
 
     async def shutdown_asyncgens(self) -> None:
         """

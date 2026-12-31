@@ -107,6 +107,44 @@ def test_can_replace_the_loop(fut: asyncio.Future[None]) -> None:
     assert len(set([*info.values(), original])) == 2
 
 
+def test_startup_without_a_current_loop(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The first lookup in a fresh main thread warns on Python 3.12 and 3.13.
+    monkeypatch.setenv("PYTHONWARNINGS", "error:There is no current event loop:DeprecationWarning")
+    pytester.makepyfile(
+        """
+        import asyncio
+
+        async def test_running_loop():
+            assert asyncio.get_running_loop() is asyncio.get_event_loop()
+        """
+    )
+    result = pytester.runpytest_subprocess("-p", "alt_pytest_asyncio.enable")
+    result.assert_outcomes(passed=1)
+
+
+def test_restores_absence_of_a_current_loop() -> None:
+    original = asyncio.get_event_loop()
+    with Loop(new_loop=False):
+        with Loop() as inner:
+            assert asyncio.get_event_loop() is inner.controlled_loop
+
+        with pytest.raises(RuntimeError, match="There is no current event loop"):
+            asyncio.get_event_loop()
+
+    assert asyncio.get_event_loop() is original
+
+
+def test_unrelated_deprecation_still_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
+    def deprecated_lookup() -> asyncio.AbstractEventLoop:
+        raise DeprecationWarning("custom event loop policy")
+
+    monkeypatch.setattr(asyncio, "get_event_loop", deprecated_lookup)
+    with pytest.raises(DeprecationWarning, match="custom event loop policy"), Loop():
+        pass
+
+
 @pytest.fixture()
 def loop_info() -> dict[str, asyncio.AbstractEventLoop]:
     return {}
