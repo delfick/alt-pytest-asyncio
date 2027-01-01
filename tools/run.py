@@ -126,5 +126,22 @@ def tests(args: list[str]) -> None:
     run("python", "-m", "pytest", *args)
 
 
+@cli.command(context_settings=dict(ignore_unknown_options=True))
+@click.argument("args", nargs=-1, type=click.UNPROCESSED)
+def no_loop_warning_test(args: list[str]) -> None:
+    """
+    Run the loop manager test and ensure it doesn't raise a warning about looking for a loop that doesn't exist
+    """
+    run(
+        "python",
+        "-W",
+        "error:There is no current event loop:DeprecationWarning",
+        "-m",
+        "pytest",
+        "tests/test_loop_manager.py",
+        *args,
+    )
+
+
 if __name__ == "__main__":
     cli()

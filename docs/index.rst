@@ -25,6 +25,11 @@ generator fixtures.
 Changelog
 ---------
 
+.. _release-0.9.8:
+
+0.9.8 - TBD
+    * Avoid 'There is no current event loop:DeprecationWarning'
+
 .. _release-0.9.7:
 
 0.9.7 - 30 December 2026

@@ -71,7 +71,7 @@ class AltPytestAsyncioPlugin:
 
         self._cm = contextlib.ExitStack()
         if self._managed_loop is None:
-            self._cm.enter_context(loop_manager.Loop(new_loop=True))
+            self._cm.enter_context(loop_manager.Loop(new_loop=True, assume_no_existing_loop=True))
         else:
             self._cm.enter_context(_ManagedLoop(loop=self._managed_loop))
 
