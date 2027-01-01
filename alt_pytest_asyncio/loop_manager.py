@@ -33,6 +33,11 @@ class Loop(contextlib.AbstractContextManager["Loop"]):
     Loop takes in a ``new_loop`` boolean that will make it so a new
     loop is created. This loop will be set as `controlled_loop`.
 
+    It also takes in a ``assume_no_existing_loop`` boolean (defaults to False). If True we
+    will not check if there is an existing loop before before setting our controlled loop.
+    This is because python does no provide a way for us to do this check without creating
+    a warning.
+
     The ``run_until_complete`` on the ``custom_loop`` in the above example will
     do a ``run_until_complete`` on the new loop, but in a way that means you
     won't get ``unhandled exception during shutdown`` errors when the context
@@ -45,16 +50,18 @@ class Loop(contextlib.AbstractContextManager["Loop"]):
     controlled_loop: asyncio.AbstractEventLoop | None
     _original_loop: asyncio.AbstractEventLoop | None
 
-    def __init__(self, new_loop: bool = True) -> None:
+    def __init__(self, new_loop: bool = True, assume_no_existing_loop: bool = False) -> None:
         self._tasks: list[asyncio.Task[object]] = []
         self._new_loop = new_loop
+        self._assume_no_existing_loop = assume_no_existing_loop
 
     def __enter__(self) -> Self:
-        try:
-            self._original_loop = asyncio.get_event_loop()
-        except RuntimeError:
-            # Seems there's no other way to know if there is a current loop....
-            pass
+        if not self._assume_no_existing_loop:
+            try:
+                self._original_loop = asyncio.get_event_loop()
+            except RuntimeError:
+                # Seems there's no other way to know if there is a current loop....
+                pass
 
         if self._new_loop:
             self.controlled_loop = asyncio.new_event_loop()

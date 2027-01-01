@@ -1,5 +1,4 @@
 ---
-
 name: CI tasks
 
 on:
@@ -38,3 +37,7 @@ jobs:
       - name: Run tests
         shell: bash
         run: ./tools/ci tests -v
+
+      - name: Ensure no loop warning
+        shell: bash
+        run: ./tools/ci no-loop-warning-test -v
