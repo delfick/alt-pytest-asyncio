@@ -27,7 +27,7 @@ Changelog
 
 .. _release-0.9.8:
 
-0.9.8 - TBD
+0.9.8 - 1 January 2026
     * Avoid 'There is no current event loop:DeprecationWarning'
 
 .. _release-0.9.7:
